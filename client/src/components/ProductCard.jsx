@@ -9,9 +9,9 @@ import './ProductCard.css';
 const ProductCard = ({ product }) => {
   const { addToCart } = useCart();
 
-  const primaryVariant = product.variants?.[0];
-  const primaryImage = primaryVariant?.images?.find(img => img.is_primary)?.image_url
-    || primaryVariant?.images?.[0]?.image_url;
+  const primaryVariant = product.product_variants?.[0];
+  const primaryImage = primaryVariant?.product_images?.find(img => img.is_primary)?.image_url
+    || primaryVariant?.product_images?.[0]?.image_url;
 
   const handleQuickAdd = (e) => {
     e.preventDefault();
@@ -58,12 +58,12 @@ const ProductCard = ({ product }) => {
       <div className="product-info">
         <p className="product-category">{product.category}</p>
         <h3 className="product-name">{product.product_name}</h3>
-        {product.variants && product.variants.length > 0 && (
+        {product.product_variants && product.product_variants.length > 0 && (
           <div className="product-colors">
-            {product.variants.slice(0, 5).map((v, i) => (
+            {product.product_variants.slice(0, 5).map((v, i) => (
               <span key={i} className="color-dot" title={v.color} style={{ background: getColorHex(v.color) }} />
             ))}
-            {product.variants.length > 5 && <span className="color-more">+{product.variants.length - 5}</span>}
+            {product.product_variants.length > 5 && <span className="color-more">+{product.product_variants.length - 5}</span>}
           </div>
         )}
         <div className="product-footer">

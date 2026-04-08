@@ -153,20 +153,20 @@ const Products = () => {
                     <td>
                       <div className="product-cell">
                         <div className="product-img">
-                          {product.variants?.[0]?.images?.[0]?.image_url ? 
-                            <img src={product.variants[0].images[0].image_url} alt="" /> :
+                          {product.product_variants?.[0]?.product_images?.[0]?.image_url ? 
+                            <img src={product.product_variants[0].product_images[0].image_url} alt="" /> :
                             <ImageIcon size={20} />
                           }
                         </div>
                         <div className="product-meta">
                           <span className="product-name">{product.product_name}</span>
-                          <span className="product-sku">{product.variants?.[0]?.sku || 'No SKU'}</span>
+                          <span className="product-sku">{product.product_variants?.[0]?.sku || 'No SKU'}</span>
                         </div>
                       </div>
                     </td>
                     <td><span className="badge badge-gray">{product.category}</span></td>
                     <td>₹{product.price.toLocaleString()}</td>
-                    <td>{product.variants?.length || 0} variants</td>
+                    <td>{product.product_variants?.length || 0} variants</td>
                     <td>
                       <span className={`status-dot ${product.availability ? 'active' : 'inactive'}`}></span>
                       {product.availability ? 'In Stock' : 'Out of Stock'}
@@ -211,6 +211,8 @@ const Products = () => {
                     <label className="form-label">Product Name</label>
                     <input 
                       type="text" 
+                      id="product_name"
+                      name="product_name"
                       className="form-input" 
                       required 
                       value={formData.product_name}
@@ -221,6 +223,8 @@ const Products = () => {
                     <div className="form-group">
                       <label className="form-label">Category</label>
                       <select 
+                        id="category"
+                        name="category"
                         className="form-input"
                         value={formData.category}
                         onChange={e => setFormData({...formData, category: e.target.value})}
@@ -234,6 +238,8 @@ const Products = () => {
                       <label className="form-label">Base Price (₹)</label>
                       <input 
                         type="number" 
+                        id="price"
+                        name="price"
                         className="form-input" 
                         required 
                         value={formData.price}
@@ -246,6 +252,8 @@ const Products = () => {
                 <div className="form-group">
                   <label className="form-label">Description</label>
                   <textarea 
+                    id="description"
+                    name="description"
                     className="form-input" 
                     rows={3}
                     value={formData.description}
@@ -266,18 +274,24 @@ const Products = () => {
                       <div key={variant.id} className="variant-card">
                         <div className="variant-row">
                           <input 
+                            id={`color-${index}`}
+                            name={`color-${index}`}
                             placeholder="Color" 
                             className="form-input"
                             value={variant.color}
                             onChange={e => handleVariantChange(variant.id, 'color', e.target.value)}
                           />
                           <input 
+                            id={`size-${index}`}
+                            name={`size-${index}`}
                             placeholder="Size" 
                             className="form-input"
                             value={variant.size}
                             onChange={e => handleVariantChange(variant.id, 'size', e.target.value)}
                           />
                           <input 
+                            id={`sku-${index}`}
+                            name={`sku-${index}`}
                             placeholder="SKU" 
                             className="form-input"
                             value={variant.sku}
@@ -285,6 +299,8 @@ const Products = () => {
                           />
                           <input 
                             type="number" 
+                            id={`stock-${index}`}
+                            name={`stock-${index}`}
                             placeholder="Stock" 
                             className="form-input"
                             value={variant.stock}

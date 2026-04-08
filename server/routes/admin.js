@@ -6,34 +6,32 @@ const router = express.Router();
 // GET dashboard stats
 router.get('/dashboard/stats', async (req, res) => {
   try {
-    const startOfMonth = new Date();
-    startOfMonth.setDate(1); startOfMonth.setHours(0, 0, 0, 0);
-
-    const [ordersRes, usersRes, productsRes, monthOrdersRes] = await Promise.all([
-      supabase.from('orders').select('total_amount, status'),
-      supabase.from('users').select('id, created_at'),
-      supabase.from('products').select('id, product_name, category'),
-      supabase.from('orders').select('*').gte('created_at', startOfMonth.toISOString())
+    const [ordersRes, usersRes, productsRes] = await Promise.all([
+      supabase.from('orders').select('*'),
+      supabase.from('users').select('*'),
+      supabase.from('products').select('*')
     ]);
 
     const allOrders = ordersRes.data || [];
-    const monthOrders = monthOrdersRes.data || [];
-    const totalRevenue = monthOrders.reduce((s, o) => s + (o.total_amount || 0), 0);
-    const newUsers = (usersRes.data || []).filter(u => new Date(u.created_at) >= startOfMonth).length;
+    const totalUsers = usersRes.data || [];
+    const totalProducts = productsRes.data || [];
+
+    const totalRevenue = allOrders.reduce((s, o) => s + parseFloat(o.total_amount || 0), 0);
+    const pendingOrders = allOrders.filter(o => o.status === 'Pending').length;
 
     res.json({
       success: true,
       data: {
-        totalOrders: monthOrders.length,
+        totalOrders: allOrders.length,
         totalRevenue,
-        totalUsers: (usersRes.data || []).length,
-        newUsers,
-        totalProducts: (productsRes.data || []).length,
-        allOrders: allOrders.length,
-        pending: allOrders.filter(o => o.status === 'Pending').length,
+        totalUsers: totalUsers.length,
+        totalProducts: totalProducts.length,
+        pending: pendingOrders,
         confirmed: allOrders.filter(o => o.status === 'Confirmed').length,
         shipped: allOrders.filter(o => o.status === 'Shipped').length,
         delivered: allOrders.filter(o => o.status === 'Delivered').length,
+        cancelled: allOrders.filter(o => o.status === 'Cancelled').length,
+        recentOrders: allOrders.slice(-5).reverse()
       }
     });
   } catch (error) {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Instagram, Facebook, Twitter, MapPin, Phone, Mail, Send, ChevronRight } from 'lucide-react';
+import { MapPin, Phone, Mail, Send, ChevronRight, Globe } from 'lucide-react';
 import toast from 'react-hot-toast';
 import './Footer.css';
 
@@ -27,9 +27,7 @@ const Footer = () => {
           </Link>
           <p className="footer-tagline">Premium menswear crafted for the modern gentleman. Style, quality, and comfort — all in one place.</p>
           <div className="footer-social">
-            <a href="https://instagram.com" target="_blank" rel="noreferrer" className="social-link" aria-label="Instagram"><Instagram size={18} /></a>
-            <a href="https://facebook.com" target="_blank" rel="noreferrer" className="social-link" aria-label="Facebook"><Facebook size={18} /></a>
-            <a href="https://twitter.com" target="_blank" rel="noreferrer" className="social-link" aria-label="Twitter"><Twitter size={18} /></a>
+            <a href="https://tiptopmenz.com" target="_blank" rel="noreferrer" className="social-link" aria-label="Website"><Globe size={18} /></a>
           </div>
         </div>
 

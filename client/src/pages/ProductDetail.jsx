@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ShoppingBag, Heart, Share2, Star, ChevronLeft, ChevronRight, Check, MessageCircle } from 'lucide-react';
+import { ShoppingBag, Star, ChevronLeft, ChevronRight, Check, MessageCircle } from 'lucide-react';
 import api from '../lib/api';
 import { useCart } from '../context/CartContext';
 import toast from 'react-hot-toast';
@@ -23,16 +23,15 @@ const ProductDetail = () => {
       try {
         const { data } = await api.get(`/products/${id}`);
         const p = data.data;
+        if (!p) throw new Error('Not found');
         setProduct(p);
-        if (p.variants?.length) {
-          setSelectedVariant(p.variants[0]);
-          setSelectedSize(p.variants[0].size || '');
+        if (p.product_variants?.length) {
+          setSelectedVariant(p.product_variants[0]);
+          setSelectedSize(p.product_variants[0].size || '');
         }
-      } catch {
-        // Use demo
-        setProduct(DEMO_PRODUCT);
-        setSelectedVariant(DEMO_PRODUCT.variants[0]);
-        setSelectedSize('M');
+      } catch (e) {
+        console.error('Error fetching product:', e);
+        setProduct(null);
       } finally {
         setLoading(false);
       }
@@ -51,12 +50,17 @@ const ProductDetail = () => {
     </div>
   );
 
-  if (!product) return null;
+  if (!product) return (
+    <div className="container" style={{ padding: '80px 20px', textAlign: 'center' }}>
+      <h2>Product not found</h2>
+      <Link to="/collections" className="btn btn-primary" style={{ marginTop: 20 }}>Back to Shop</Link>
+    </div>
+  );
 
-  const images = selectedVariant?.images || [];
+  const images = selectedVariant?.product_images || [];
   const currentImage = images[selectedImg];
-  const uniqueColors = [...new Set((product.variants || []).map(v => v.color))];
-  const uniqueSizes = [...new Set((product.variants || []).map(v => v.size).filter(Boolean))];
+  const uniqueColors = [...new Set((product.product_variants || []).map(v => v.color))];
+  const uniqueSizes = [...new Set((product.product_variants || []).map(v => v.size).filter(Boolean))];
 
   const handleAddToCart = () => {
     if (!selectedSize && uniqueSizes.length > 0) { toast.error('Please select a size'); return; }
@@ -85,7 +89,6 @@ const ProductDetail = () => {
           <Link to="/">Home</Link> / <Link to="/collections">Collections</Link> / <span>{product.product_name}</span>
         </nav>
         <div className="pd-layout">
-          {/* Image Gallery */}
           <div className="pd-gallery">
             <div className="pd-thumbnails">
               {images.map((img, i) => (
@@ -107,7 +110,7 @@ const ProductDetail = () => {
               ) : (
                 <div className="pd-placeholder">
                   <span>👔</span>
-                  <p>Product Image</p>
+                  <p>No Image Available</p>
                 </div>
               )}
               {images.length > 1 && (
@@ -119,22 +122,20 @@ const ProductDetail = () => {
             </div>
           </div>
 
-          {/* Product Info */}
           <div className="pd-info">
             <p className="pd-category">{product.category}</p>
             <h1 className="pd-name">{product.product_name}</h1>
             <div className="pd-rating">
               {[1,2,3,4,5].map(s => <Star key={s} size={16} fill={s<=4 ? '#f59e0b' : 'none'} color="#f59e0b" />)}
-              <span>4.5 (24 reviews)</span>
+              <span>4.5 (Verified Reviews)</span>
             </div>
             <p className="pd-price">₹{product.price?.toLocaleString('en-IN')}</p>
 
-            {/* Color Selector */}
             {uniqueColors.length > 0 && (
               <div className="pd-option">
                 <label className="pd-option-label">Color: <strong>{selectedVariant?.color}</strong></label>
                 <div className="color-options">
-                  {product.variants?.map((v, i) => (
+                  {product.product_variants?.map((v, i) => (
                     <button
                       key={i}
                       className={`color-option ${selectedVariant === v ? 'active' : ''}`}
@@ -147,7 +148,6 @@ const ProductDetail = () => {
               </div>
             )}
 
-            {/* Size Selector */}
             {uniqueSizes.length > 0 && (
               <div className="pd-option">
                 <label className="pd-option-label">Size: <strong>{selectedSize}</strong></label>
@@ -155,14 +155,10 @@ const ProductDetail = () => {
                   {['XS','S','M','L','XL','XXL'].filter(s => uniqueSizes.includes(s) || uniqueSizes.length === 0).map(s => (
                     <button key={s} className={`size-option ${selectedSize === s ? 'active' : ''}`} onClick={() => setSelectedSize(s)}>{s}</button>
                   ))}
-                  {!uniqueSizes.some(s => ['XS','S','M','L','XL','XXL'].includes(s)) && uniqueSizes.map(s => (
-                    <button key={s} className={`size-option ${selectedSize === s ? 'active' : ''}`} onClick={() => setSelectedSize(s)}>{s}</button>
-                  ))}
                 </div>
               </div>
             )}
 
-            {/* Quantity */}
             <div className="pd-option">
               <label className="pd-option-label">Quantity</label>
               <div className="qty-selector">
@@ -172,7 +168,6 @@ const ProductDetail = () => {
               </div>
             </div>
 
-            {/* Actions */}
             <div className="pd-actions">
               <motion.button
                 className={`btn btn-primary btn-lg pd-add-btn ${addedToCart ? 'added' : ''}`}
@@ -183,19 +178,17 @@ const ProductDetail = () => {
                 {addedToCart ? <><Check size={18} /> Added!</> : <><ShoppingBag size={18} /> Add to Cart</>}
               </motion.button>
               <a href={whatsappUrl} target="_blank" rel="noreferrer" className="btn btn-lg whatsapp-order-btn">
-                <MessageCircle size={18} /> Order via WhatsApp
+                <MessageCircle size={18} /> Chat to Order
               </a>
             </div>
 
-            {/* Description */}
             {product.description && (
               <div className="pd-description">
-                <h3>Description</h3>
+                <h3>Product Details</h3>
                 <p>{product.description}</p>
               </div>
             )}
 
-            {/* Product Details */}
             <div className="pd-details-grid">
               <div className="pd-detail-item"><span>Category</span><strong>{product.category}</strong></div>
               <div className="pd-detail-item"><span>Availability</span><strong className={product.availability ? 'text-success' : 'text-error'}>{product.availability ? 'In Stock' : 'Out of Stock'}</strong></div>
@@ -211,15 +204,6 @@ const ProductDetail = () => {
 const getColorHex = (color) => {
   const map = { white: '#f5f5f5', black: '#1a1a1a', navy: '#1e3a5f', blue: '#3b82f6', grey: '#9ca3af', gray: '#9ca3af', red: '#ef4444', green: '#22c55e', yellow: '#eab308', brown: '#92400e', khaki: '#b5a35e', beige: '#f5f0e8', maroon: '#7f1d1d', purple: '#7c3aed', pink: '#ec4899', orange: '#f97316' };
   return map[color?.toLowerCase()] || '#c9a96e';
-};
-
-const DEMO_PRODUCT = {
-  id: 'demo-1', product_name: 'Premium Oxford Shirt', category: 'Shirts', price: 899,
-  availability: true, description: 'A premium quality Oxford shirt crafted from high-grade cotton. Perfect for both casual and semi-formal occasions. Features a comfortable fit with breathable fabric.',
-  variants: [
-    { id: 'v1', color: 'White', size: 'M', sku: 'OX-WHT-M', images: [{ image_url: null, is_primary: true, alt_text: 'White Oxford' }] },
-    { id: 'v2', color: 'Navy', size: 'L', sku: 'OX-NAV-L', images: [{ image_url: null, is_primary: true, alt_text: 'Navy Oxford' }] },
-  ]
 };
 
 export default ProductDetail;

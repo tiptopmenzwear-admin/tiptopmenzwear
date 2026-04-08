@@ -32,8 +32,11 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', message: 'TipTopMenz API is running', timestamp: new Date() });
 });
 
-app.listen(PORT, () => {
-  console.log(`🚀 TipTopMenz Server running on http://localhost:${PORT}`);
-});
+// Only listen in development mode (not in Vercel serverless environment)
+if (process.env.NODE_ENV !== 'production') {
+  app.listen(PORT, () => {
+    console.log(`🚀 TipTopMenz Server running on http://localhost:${PORT}`);
+  });
+}
 
 export default app;

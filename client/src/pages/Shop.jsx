@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { SlidersHorizontal, ChevronDown, X, Search } from 'lucide-react';
+import { SlidersHorizontal, X, Search } from 'lucide-react';
 import api from '../lib/api';
 import ProductCard from '../components/ProductCard';
 import './Shop.css';
@@ -38,23 +38,25 @@ const Shop = () => {
   const fetchProducts = async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (filters.category !== 'all') params.set('category', filters.category);
-      if (filters.sort) params.set('sort', filters.sort);
-      if (filters.minPrice) params.set('minPrice', filters.minPrice);
-      if (filters.maxPrice) params.set('maxPrice', filters.maxPrice);
-      if (filters.search) params.set('search', filters.search);
-      const { data } = await api.get(`/products?${params}`);
+      const { data } = await api.get('/products', {
+        params: {
+          category: filters.category !== 'all' ? filters.category : undefined,
+          sort: filters.sort,
+          minPrice: filters.minPrice,
+          maxPrice: filters.maxPrice,
+          search: filters.search
+        }
+      });
       setProducts(data.data || []);
-    } catch {
-      setProducts(DEMO_PRODUCTS);
+    } catch (e) {
+      console.error('Fetch error:', e);
+      setProducts([]);
     } finally {
       setLoading(false);
     }
   };
 
   const updateFilter = (key, val) => setFilters(f => ({ ...f, [key]: val }));
-
   const pageTitle = filters.category === 'all' ? 'All Products' : filters.category;
 
   return (
@@ -63,14 +65,14 @@ const Shop = () => {
         <div className="container shop-header-inner">
           <div>
             <h1 className="section-title">{pageTitle}</h1>
-            <p className="section-subtitle">{loading ? 'Loading...' : `${products.length} products found`}</p>
+            <p className="section-subtitle">{loading ? 'Searching...' : `${products.length} items found`}</p>
           </div>
           <div className="shop-controls">
             <div className="search-bar">
               <Search size={16} />
               <input
                 type="text"
-                placeholder="Search products..."
+                placeholder="Find something..."
                 value={filters.search}
                 onChange={e => updateFilter('search', e.target.value)}
                 className="search-bar-input"
@@ -88,7 +90,6 @@ const Shop = () => {
       </div>
 
       <div className="container shop-layout">
-        {/* Sidebar Filters */}
         <aside className={`filters-sidebar ${filtersOpen ? 'open' : ''}`}>
           <div className="filters-header">
             <h3>Filters</h3>
@@ -101,7 +102,7 @@ const Shop = () => {
               {CATEGORIES.map(cat => (
                 <label key={cat} className={`filter-option ${filters.category === cat ? 'active' : ''}`}>
                   <input type="radio" name="category" value={cat} checked={filters.category === cat} onChange={() => updateFilter('category', cat)} />
-                  {cat === 'all' ? 'All Products' : cat}
+                  {cat === 'all' ? 'All Fashion' : cat}
                 </label>
               ))}
             </div>
@@ -117,11 +118,10 @@ const Shop = () => {
           </div>
 
           <button className="btn btn-outline" style={{ width: '100%' }} onClick={() => setFilters({ category: 'all', sort: 'newest', minPrice: '', maxPrice: '', search: '' })}>
-            Clear Filters
+            Reset All
           </button>
         </aside>
 
-        {/* Products Grid */}
         <div className="shop-products">
           <div className="category-tabs hide-mobile">
             {CATEGORIES.map(cat => (
@@ -138,8 +138,11 @@ const Shop = () => {
           ) : products.length === 0 ? (
             <div className="empty-state">
               <span>🔍</span>
-              <h3>No products found</h3>
-              <p>Try adjusting your filters or search terms</p>
+              <h3>No items matched</h3>
+              <p>We couldn't find anything matching your current filters.</p>
+              <button className="btn btn-primary" onClick={() => setFilters({ category: 'all', sort: 'newest', minPrice: '', maxPrice: '', search: '' })}>
+                Clear All filters
+              </button>
             </div>
           ) : (
             <div className="products-grid">
@@ -155,14 +158,5 @@ const Shop = () => {
     </div>
   );
 };
-
-const DEMO_PRODUCTS = Array.from({ length: 12 }, (_, i) => ({
-  id: `demo-${i}`,
-  product_name: ['Premium Oxford Shirt', 'Classic Chino Pants', 'Slim Fit Polo', 'Formal Trousers', 'Linen Shirt', 'Denim Jeans', 'Striped T-Shirt', 'Cargo Pants', 'Casual Shirt', 'Joggers', 'Henley Tee', 'Slim Trousers'][i],
-  category: ['Shirts', 'Pants', 'T-Shirts', 'Pants', 'Shirts', 'Pants', 'T-Shirts', 'Pants', 'Shirts', 'Pants', 'T-Shirts', 'Pants'][i],
-  price: [899, 1299, 699, 1499, 799, 1199, 599, 1099, 949, 849, 649, 1349][i],
-  availability: i !== 3,
-  variants: [{ color: ['White', 'Navy', 'Black', 'Grey', 'Blue', 'Dark Blue', 'Green', 'Khaki', 'Pink', 'Olive', 'Red', 'Brown'][i], images: [] }],
-}));
 
 export default Shop;

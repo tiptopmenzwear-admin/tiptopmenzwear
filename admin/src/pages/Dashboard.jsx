@@ -5,10 +5,10 @@ import {
   TrendingUp, 
   Package,
   ArrowUpRight,
-  ArrowDownRight,
   Clock,
   ExternalLink
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { 
   BarChart, 
   Bar, 
@@ -28,41 +28,35 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const { data } = await api.get('/admin/dashboard/stats');
-        setStats(data.data);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchStats();
   }, []);
 
-  const chartData = [
-    { name: 'Jan', orders: 45, revenue: 45000 },
-    { name: 'Feb', orders: 52, revenue: 58000 },
-    { name: 'Mar', orders: 48, revenue: 51000 },
-    { name: 'Apr', orders: 61, revenue: 68000 },
-    { name: 'May', orders: 55, revenue: 62000 },
-    { name: 'Jun', orders: 67, revenue: 84000 },
-    { name: 'Jul', orders: 72, revenue: 95000 },
-  ];
+  const fetchStats = async () => {
+    setLoading(true);
+    try {
+      const { data } = await api.get('/admin/dashboard/stats');
+      setStats(data.data);
+    } catch (err) {
+      console.error('Stats fetch error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const StatCard = ({ title, value, icon, trend, subValue, color }) => (
+  // Simple aggregation for chart until we have historical data API
+  const getOrdersData = () => {
+    if (!stats?.totalOrders) return [{ name: 'Today', orders: 0, revenue: 0 }];
+    return [
+      { name: 'Total', orders: stats.totalOrders, revenue: stats.totalRevenue }
+    ];
+  };
+
+  const StatCard = ({ title, value, icon, subValue, color }) => (
     <div className="card stat-card animate-fade">
       <div className="stat-card-header">
         <div className="stat-icon" style={{ color: color, background: `${color}15` }}>
           {icon}
         </div>
-        {trend && (
-          <div className={`stat-trend ${trend >= 0 ? 'up' : 'down'}`}>
-            {trend >= 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
-            {Math.abs(trend)}%
-          </div>
-        )}
       </div>
       <div className="stat-card-body">
         <p className="stat-title">{title}</p>
@@ -77,48 +71,42 @@ const Dashboard = () => {
       <div className="page-header">
         <div>
           <h1>Control Center</h1>
-          <p>Real-time analytics & business overview</p>
+          <p>Live business performance overview</p>
         </div>
         <div className="header-actions">
-          <button className="btn btn-outline">
-            <Clock size={16} /> Last 30 Days
-          </button>
-          <button className="btn btn-primary" onClick={() => window.location.reload()}>
-            Refresh Data
+          <button className="btn btn-primary" onClick={fetchStats}>
+            Refresh Real-time
           </button>
         </div>
       </div>
 
       <div className="stats-grid">
         <StatCard 
-          title="Total Orders" 
+          title="Orders" 
           value={stats?.totalOrders || 0} 
           icon={<ShoppingBag size={20} />} 
-          trend={12.5}
-          subValue="Current month"
+          subValue="All time orders"
           color="#6366f1"
         />
         <StatCard 
-          title="Total Revenue" 
+          title="Revenue" 
           value={`₹${(stats?.totalRevenue || 0).toLocaleString()}`} 
           icon={<TrendingUp size={20} />} 
-          trend={8.2}
-          subValue="Current month"
+          subValue="Gross lifetime sales"
           color="#10b981"
         />
         <StatCard 
-          title="Total Users" 
+          title="Customers" 
           value={stats?.totalUsers || 0} 
           icon={<Users size={20} />} 
-          trend={5.1}
-          subValue="Joined overall"
+          subValue="Registered users"
           color="#f59e0b"
         />
         <StatCard 
-          title="Active Products" 
+          title="Inventory" 
           value={stats?.totalProducts || 0} 
           icon={<Package size={20} />} 
-          subValue="Live on shop"
+          subValue="Active products"
           color="#ec4899"
         />
       </div>
@@ -126,67 +114,54 @@ const Dashboard = () => {
       <div className="charts-grid">
         <div className="card chart-card-large animate-fade">
           <div className="chart-header">
-            <h3>Revenue Growth</h3>
-            <div className="chart-legend">
-              <span className="dot revenue"></span> Revenue
-            </div>
+            <h3>Sales Overview</h3>
           </div>
           <div className="chart-container">
-            <ResponsiveContainer width="100%" height={300}>
-              <AreaChart data={chartData}>
-                <defs>
-                  <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#2d3748" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} />
-                <Tooltip 
-                  contentStyle={{ background: '#1e293b', border: '1px solid #2d3748', borderRadius: '8px' }}
-                  itemStyle={{ color: '#fff' }}
-                />
-                <Area type="monotone" dataKey="revenue" stroke="#6366f1" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" />
-              </AreaChart>
-            </ResponsiveContainer>
+            {stats?.totalOrders > 0 ? (
+               <ResponsiveContainer width="100%" height={300}>
+               <AreaChart data={getOrdersData()}>
+                 <defs>
+                   <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
+                     <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3}/>
+                     <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                   </linearGradient>
+                 </defs>
+                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#2d3748" />
+                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} />
+                 <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} />
+                 <Tooltip />
+                 <Area type="monotone" dataKey="revenue" stroke="#6366f1" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" />
+               </AreaChart>
+             </ResponsiveContainer>
+            ) : (
+              <div className="empty-chart">Start selling to see revenue charts</div>
+            )}
           </div>
         </div>
 
         <div className="card chart-card-small animate-fade">
           <div className="chart-header">
-            <h3>Order Trends</h3>
-          </div>
-          <div className="chart-container">
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#2d3748" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} />
-                <Tooltip 
-                  cursor={{fill: 'rgba(255,255,255,0.05)'}}
-                  contentStyle={{ background: '#1e293b', border: '1px solid #2d3748', borderRadius: '8px' }}
-                />
-                <Bar dataKey="orders" fill="#818cf8" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-
-      <div className="dashboard-bottom-grid">
-        <div className="card table-card animate-fade">
-          <div className="card-header-flex">
-            <h3>Recent Orders</h3>
-            <a href="/orders" className="view-more">View All <ExternalLink size={14} /></a>
+            <h3>Recent Activity</h3>
+            <Link to="/orders" className="view-more">All Orders <ExternalLink size={14} /></Link>
           </div>
           <div className="recent-list">
-            {stats?.allOrders > 0 ? (
-              <p>Check orders page for details</p>
+            {(stats?.recentOrders || []).length > 0 ? (
+               stats.recentOrders.map(order => (
+                 <div key={order.order_id} className="recent-item">
+                    <div className="recent-info">
+                      <strong>{order.customer_name}</strong>
+                      <span>{order.order_id}</span>
+                    </div>
+                    <div className="recent-meta">
+                      <strong>₹{order.total_amount?.toLocaleString()}</strong>
+                      <span className={`status-badge ${order.status?.toLowerCase()}`}>{order.status}</span>
+                    </div>
+                 </div>
+               ))
             ) : (
               <div className="empty-recent">
                 <Clock size={32} />
-                <p>No recent activity found</p>
+                <p>No recent orders found</p>
               </div>
             )}
           </div>
