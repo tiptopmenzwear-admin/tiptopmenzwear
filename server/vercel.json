@@ -11,17 +11,5 @@
       "src": "/(.*)",
       "dest": "server.js"
     }
-  ],
-  "env": {
-    "NODE_ENV": "production",
-    "PORT": "@port",
-    "SUPABASE_URL": "@supabase_url",
-    "SUPABASE_KEY": "@supabase_key",
-    "JWT_SECRET": "@jwt_secret",
-    "FRONTEND_URL": "@frontend_url",
-    "ADMIN_URL": "@admin_url",
-    "WHATSAPP_API_KEY": "@whatsapp_api_key",
-    "EMAIL_USER": "@email_user",
-    "EMAIL_PASSWORD": "@email_password"
-  }
+  ]
 }
